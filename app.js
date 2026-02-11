@@ -15,9 +15,7 @@ app.use(express.urlencoded({ extended: false }));
 app.use("/public", express.static(path.join(__dirname, "public")));
 
 app.use("/api/users", require("./routes/users"));
-app.use("/api/tickets", require("./routes/tickets"));
-app.use("/api/comments", require("./routes/comments"));
-app.use("/api/categories", require("./routes/categories"));
-app.use("/api/notifications", require("./routes/notifications"));
+app.use("/api/news", require("./routes/news"));
+app.use("/api/promotions", require("./routes/promotions"));
 
 module.exports = app;

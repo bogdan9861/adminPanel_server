@@ -7,157 +7,65 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum UserRole {
-  CLIENT
-  OPERATOR
+enum Role {
   ADMIN
+  EDITOR
+  VIEWER
 }
 
-enum TicketStatus {
-  NEW
-  IN_PROGRESS
-  NEED_INFO
-  CLOSED
-  REJECTED
-}
-
-enum PriorityLevel {
-  LOW
-  MEDIUM
-  HIGH
-  CRITICAL
-}
-
-enum NotificationType {
-  STATUS_CHANGED
-  COMMENT_ADDED
-  ASSIGNED
-  TICKET_CREATED
-  READED
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
 }
 
 model User {
-  id       String   @id @default(uuid())
-  email    String   @unique
+  id       String  @id @default(uuid())
+  email    String  @unique
   password String
   name     String
-  role     UserRole @default(CLIENT)
-  isActive Boolean  @default(true)
+  role     Role    @default(VIEWER)
+  isActive Boolean @default(true)
+
+  news       News[]      @relation("NewsAuthor")
+  promotions Promotion[] @relation("PromotionAuthor")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-
-  // Relations
-  tickets         Ticket[]        @relation("ClientTickets")
-  assigned        Ticket[]        @relation("AssignedTickets")
-  comments        Comment[]
-  notifications   Notification[]
-  auditLogs       AuditLog[]
-  ticketHistories TicketHistory[]
 }
 
-model Ticket {
+model News {
   id          String        @id @default(uuid())
   title       String
-  description String        @db.Text
-  status      TicketStatus  @default(NEW)
-  priority    PriorityLevel
+  content     String        @db.Text
+  imageUrl    String?
+  status      ContentStatus @default(DRAFT)
+  publishedAt DateTime?
+
+  author   User   @relation("NewsAuthor", fields: [authorId], references: [id])
+  authorId String
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  // Relations
-  clientId String
-  client   User   @relation("ClientTickets", fields: [clientId], references: [id])
-
-  assignedToId String?
-  assignedTo   User?   @relation("AssignedTickets", fields: [assignedToId], references: [id])
-
-  categoryId String
-  category   Category @relation(fields: [categoryId], references: [id])
-
-  comments      Comment[]
-  attachments   Attachment[]
-  history       TicketHistory[]
-  notifications Notification[]
+  @@index([status, publishedAt])
 }
 
-model Category {
-  id          String  @id @default(uuid())
-  name        String
-  description String? @db.Text
+model Promotion {
+  id          String        @id @default(uuid())
+  title       String
+  description String
+  imageUrl    String?
+  status      ContentStatus @default(PUBLISHED)
 
-  tickets Ticket[]
-}
+  startsAt DateTime?
+  endsAt   DateTime?
 
-model Comment {
-  id         String  @id @default(uuid())
-  content    String  @db.Text
-  isInternal Boolean @default(false)
-
-  createdAt DateTime @default(now())
-
-  // Relations
+  author   User   @relation("PromotionAuthor", fields: [authorId], references: [id])
   authorId String
-  author   User   @relation(fields: [authorId], references: [id])
-
-  ticketId String
-  ticket   Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
-}
-
-model Attachment {
-  id       String @id @default(uuid())
-  fileName String
-  filePath String
-  fileType String
-
-  uploadedAt DateTime @default(now())
-
-  // Relations
-  ticketId String
-  ticket   Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
-}
-
-model TicketHistory {
-  id       String  @id @default(uuid())
-  action   String
-  oldValue String?
-  newValue String?
 
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  // Relations
-  ticketId String
-  ticket   Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
-
-  userId String
-  user   User   @relation(fields: [userId], references: [id])
-}
-
-model Notification {
-  id      String           @id @default(uuid())
-  type    NotificationType
-  message String
-  isRead  Boolean          @default(false)
-
-  createdAt DateTime @default(now())
-
-  ticketId String?
-  ticket   Ticket? @relation(fields: [ticketId], references: [id], onDelete: SetNull)
-
-  userId String
-  user   User   @relation(fields: [userId], references: [id])
-}
-
-model AuditLog {
-  id        String  @id @default(uuid())
-  action    String
-  ipAddress String?
-  userAgent String?
-
-  createdAt DateTime @default(now())
-
-  // Relations
-  userId String
-  user   User   @relation(fields: [userId], references: [id])
+  @@index([status, startsAt, endsAt])
 }
